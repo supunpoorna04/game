@@ -1,0 +1,11 @@
+{
+  "name": "island-of-the-forgotten",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Educational horror survival adventure for Google Cardboard (WebXR).",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:phone": "node server.mjs --https"
+  }
+}
