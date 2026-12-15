@@ -14,7 +14,7 @@ export const ITEMS = {
   bandage: { name: 'Bandage', heal: 15, use: 'You wrap the wound with a clean bandage.' },
   firstaid: { name: 'First-Aid Kit', heal: 40, use: 'You clean and dress your injuries with the first-aid kit.' },
   medpack: { name: 'Emergency Medical Pack', heal: 60, use: 'You use the emergency medical pack.' },
-  battery: { name: 'Batteries', desc: 'Spare batteries. They keep the flashlight bright.' },
+  battery: { name: 'Batteries', charge: 100, use: 'You swap in fresh batteries.' },
   key: { name: 'Laboratory Key', desc: 'A key tagged "LAB / STORE". It opens the village storage and the research laboratory.' },
   rope: { name: 'Rope', desc: 'A strong coil of rope. Useful for holding on in dangerous places.' },
   food: { name: 'Food and Water', desc: 'A tin of food and a bottle of clean water.' },
@@ -35,7 +35,7 @@ const KEY = 'iotf-save-v1';
 
 export function newRun() {
   for (const k of Object.keys(S)) delete S[k];
-  Object.assign(S, { hp: 100, area: 'beach', inv: {}, flags: {}, found: [], evidence: [], objective: '' });
+  Object.assign(S, { hp: 100, battery: 100, area: 'beach', inv: {}, flags: {}, found: [], evidence: [], objective: '' });
   hooks.onChange();
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage unavailable */ } }

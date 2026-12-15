@@ -1,9 +1,9 @@
 // Bootstrap: renderer, VR modes (WebXR / Cardboard split-screen / flat screen), gaze input, main loop.
 import { THREE, G } from './core.js';
 import { initAudio, sfx } from './audio.js';
-import { S, hooks, newRun } from './state.js';
+import { S, hooks, newRun, has } from './state.js';
 import { initHud, setHoverLabel, setReticle, say, flashDamage, refreshBelt } from './ui.js';
-import { loadModels } from './builders.js';
+import { loadModels, loadTextures } from './builders.js';
 import { goArea, updateWorld } from './world.js';
 import { openInventory, openMap, openPause, gameOver } from './menus.js';
 import './areas1.js';
@@ -35,6 +35,7 @@ const ft = new THREE.Object3D(); ft.position.set(0, 0, -1); camera.add(ft); G.fl
 newRun();
 initHud();
 loadModels();
+loadTextures();
 G.beltActions = { MAP: openMap, ITEMS: openInventory, PAUSE: openPause };
 hooks.onChange = refreshBelt;
 hooks.onDamage = (n, msg) => { sfx.hurt(); flashDamage(); say(`${msg ? msg + '  ' : ''}-${n} HP`); };
@@ -192,6 +193,15 @@ renderer.setAnimationLoop((time) => {
   updateGaze(dt);
 
   if (G.playing && !G.dead && !G.paused) {
+    // Flashlight battery: about 7 minutes per charge, then a weak emergency glow.
+    if (has('flashlight')) {
+      const before = Math.ceil((S.battery ?? 100) / 5);
+      S.battery = Math.max(0, (S.battery ?? 100) - dt * (100 / 420));
+      if (Math.ceil(S.battery / 5) !== before) refreshBelt();
+      if (S.battery <= 25 && !S.flags.lowBatt) { S.flags.lowBatt = 1; say(has('battery') ? 'The flashlight is getting dim. Use the spare batteries in ITEMS.' : 'The flashlight is getting dim. Look for batteries.', 5); }
+      if (S.battery <= 0 && !S.flags.deadBatt) { S.flags.deadBatt = 1; say('The flashlight is almost dead. Only a faint glow is left.', 5); }
+      G.flash.intensity = S.battery > 25 ? 9 : S.battery > 0 ? (Math.random() < 0.06 ? 2 : 5.5) : 1.6;
+    }
     if (S.hp <= 20) { beat -= dt; if (beat <= 0) { beat = 0.95; sfx.heartbeat(); } }
     if (S.hp <= 40) { breath -= dt; if (breath <= 0) { breath = S.hp <= 20 ? 3 : 4.5; sfx.breath(); } }
   }

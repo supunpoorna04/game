@@ -3,7 +3,7 @@ import { THREE, G, mulberry32, sleep, camPos } from './core.js';
 import { label, say, fadeTo, closePanel, refreshBelt } from './ui.js';
 import { sfx, ambience } from './audio.js';
 import { S, ITEMS, give, has, save, slow } from './state.js';
-import { mesh, B } from './builders.js';
+import { mesh, B, sky } from './builders.js';
 
 let cur = null;          // waypoint the player stands on
 const markers = [];      // floating "you can use this" markers
@@ -25,13 +25,13 @@ function dispose(o) {
   if (o.userData.keep) return;
   for (const c of [...o.children]) dispose(c);
   if (o.geometry) o.geometry.dispose();
-  if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (m.map) m.map.dispose(); m.dispose(); }
+  if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (m.map && !m.map.userData.shared) m.map.dispose(); if (m.alphaMap) m.alphaMap.dispose(); m.dispose(); }
 }
 
 function teardown() {
   closePanel();
   if (G.root) { G.scene.remove(G.root); dispose(G.root); G.root = null; }
-  G.interactables.length = 0; G.areaTickers.clear(); G.timers.length = 0;
+  G.interactables.length = 0; G.areaTickers.clear(); G.timers.length = 0; if (G.anims) G.anims.length = 0;
   markers.length = 0; bills.length = 0; cur = null; G.hover = null;
 }
 
@@ -155,6 +155,7 @@ export function goArea(name) {
     teardown();
     const def = G.areas[name];
     if (def.waitModels) { say('Loading...', 30); await Promise.race([G.modelsReady, sleep(def.waitModels)]); }
+    if (G.texReady) await Promise.race([G.texReady, sleep(8000)]);
     S.area = name;
     if (def.title && !S.found.includes(name)) S.found.push(name);
     if (def.title) save();
@@ -163,6 +164,7 @@ export function goArea(name) {
     G.root = c.root; G.scene.add(c.root);
     G.playing = !!def.title;
     G.rig.position.set(0, 0, 0); G.rig.rotation.set(0, 0, 0);
+    if (def.env.sky) c.root.add(sky({ horizon: def.env.bg, ...def.env.sky }));
     def.build(c);
     if (c._start) { moveTo(c._start.w, true); face(c._start.lx, c._start.lz); }
     G.flash.visible = G.playing && has('flashlight');
@@ -182,6 +184,7 @@ export function updateWorld(dt) {
     camPos(tmp);
     for (const b of bills) { const p = b.getWorldPosition(new THREE.Vector3()); b.lookAt(tmp.x, p.y, tmp.z); }
   }
+  if (G.anims) for (const fn of G.anims) fn(dt, G.now);
   if (G.paused || G.dead) return;
   for (const fn of [...G.areaTickers]) fn(dt);
   for (const t of [...G.timers]) {

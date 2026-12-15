@@ -343,6 +343,7 @@ function drawBelt(c, w, h) {
   c.fillStyle = '#9fb4b8'; c.font = `600 24px ${FONT}`; c.fillText(status(), 392, 35);
   c.textAlign = 'right'; c.fillStyle = '#e8c15a'; c.font = `700 30px ${FONT}`;
   c.fillText(has('compass') ? `Facing ${lastHead}` : 'No compass', w - 22, 34);
+  if (has('flashlight')) { const b = Math.round(S.battery ?? 100); c.fillStyle = b > 25 ? '#9fb4b8' : '#ff8a5a'; c.font = `600 22px ${FONT}`; c.fillText(`Flashlight ${b}%`, w - 22, 76); }
   c.textAlign = 'left'; c.fillStyle = '#6fd3c7'; c.font = `600 22px ${FONT}`; c.fillText('OBJECTIVE', 22, 76);
   c.fillStyle = '#e6eef0'; c.font = `500 26px ${FONT}`;
   const lines = wrapLines(c, S.objective || '—', w - 44).slice(0, 2);

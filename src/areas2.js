@@ -3,7 +3,7 @@ import { THREE, G, tween, camPos, camDir } from './core.js';
 import { sfx } from './audio.js';
 import { S, DMG, KEY_EVIDENCE, damage, give, has, evidence, once, setObjective } from './state.js';
 import { label, picture, say, info, pages, quiz, multi, sequence, keypad, timedChoice, fadeTo } from './ui.js';
-import { M, B, mesh, box, cyl, sph, ground, floor, water, scatter, trees, rocks, grass, room, table, terminal, crate, creature, stars } from './builders.js';
+import { M, B, mesh, box, cyl, sph, ground, floor, water, scatter, trees, rocks, grass, room, table, terminal, crate, creature, stars, fireflies } from './builders.js';
 import { goArea, moveTo, setEnv, hemi } from './world.js';
 import { endScreen } from './menus.js';
 
@@ -37,7 +37,7 @@ G.areas.compcenter = {
   title: 'Mission 5: The Forbidden System',
   env: CC_ENV,
   build(c) {
-    c.add(room(14, 12, 3.4, 0x333b44, 0x1e2226));
+    c.add(room(14, 12, 3.4, 'concrete#8a94a0', 'cfloor'));
     const w0 = c.wp(0, 4.5);
     c.wp(-4.5, -3.3); c.wp(0, -3.3); c.wp(4.5, -3.3); c.wp(4.0, 0.6); c.wp(-4.2, 0.4);
     c.start(w0, 0, -6);
@@ -153,7 +153,7 @@ G.areas.compcenter = {
     }, { hit: 0.5 });
 
     // Secret room: the truth
-    const Y = -40, sr = room(6, 6, 3, 0x2a2024, 0x181214); sr.position.y = Y; c.add(sr);
+    const Y = -40, sr = room(6, 6, 3, 'concrete#8a6a6a', 'cfloor#6a5a5a'); sr.position.y = Y; c.add(sr);
     const s0 = c.wp(0, 1.6, { y: Y, hidden: true, lookAt: [0, -3], onArrive: () => { if (once('secretIn')) say('A concealed chamber. A screen is still playing.', 5); } });
     const vt = terminal('FINAL RECORDING\n> PLAY', { fg: '#ffd45a' }); vt.position.set(0, Y, -2.4); c.add(vt);
     c.item(vt, 'Play: final recording', () => {
@@ -186,11 +186,11 @@ G.areas.temple = {
   title: 'Mission 6: Forgotten Temple',
   env: { bg: 0x020203, fog: 0.045, hemi: [0x8a7458, 0x0e0b08, 0.6], sun: [0x8a7458, 0.1], amb: 'cave' },
   build(c) {
-    const ST = 0x4a443a;
+    const ST = 'stone';
     // Corridor (z 11 to -5) with a stone door, then the chamber (z -5 to -16)
-    c.add(floor(3.2, 16, 0x2e2a24, 0, 0.01, 3), box(3.2, 0.2, 16, ST, 0, 3.3, 3), box(0.3, 3.2, 16, ST, -1.75, 1.6, 3), box(0.3, 3.2, 16, ST, 1.75, 1.6, 3), box(3.2, 3.2, 0.3, ST, 0, 1.6, 11.1));
-    const ch = room(11, 11, 4.5, ST, 0x2e2a24); ch.position.z = -10.5; c.add(ch);
-    const door = c.add(box(3.2, 3.2, 0.4, 0x5a5246, 0, 1.6, -5));
+    c.add(floor(3.2, 16, 'stone#807868', 0, 0.01, 3), box(3.2, 0.2, 16, ST, 0, 3.3, 3), box(0.3, 3.2, 16, ST, -1.75, 1.6, 3), box(0.3, 3.2, 16, ST, 1.75, 1.6, 3), box(3.2, 3.2, 0.3, ST, 0, 1.6, 11.1));
+    const ch = room(11, 11, 4.5, ST, 'stone#807868'); ch.position.z = -10.5; c.add(ch);
+    const door = c.add(box(3.2, 3.2, 0.4, 'stone#d0c8b0', 0, 1.6, -5));
     for (const [x, z] of [[-1.5, 8], [1.5, 0], [-4.8, -8], [4.8, -13]]) c.add(sph(0.12, B(0xffa040), x, 2.3, z));
     setObjective('Explore the temple. Study the symbols on the walls.');
 
@@ -249,7 +249,7 @@ G.areas.temple = {
     ['1', '2', '3'].forEach((s, i) => { const l = stone(s, 0.5, 0.5, 100); l.position.set(-3, 0.03, -13.1 + i * 1.6); l.rotation.x = -Math.PI / 2; c.add(l); });
     const grid = [];
     for (let col = 0; col < 3; col++) for (let row = 0; row < 3; row++) {
-      const t = c.add(box(1.5, 0.12, 1.5, 0x5a5246, -1.6 + col * 1.6, 0.06, -13.1 + row * 1.6)); grid.push(t);
+      const t = c.add(box(1.5, 0.12, 1.5, 'stone#c8c0a8', -1.6 + col * 1.6, 0.06, -13.1 + row * 1.6)); grid.push(t);
       c.item(t, 'Step on: floor tile', () => {
         if (!(col === 2 && row === 0)) { damage(DMG.minor, 'The tile sinks. A dart strikes you!'); return; }
         grid.forEach((x) => c.unmark(x)); sfx.good(); t.material.color.setHex(0x8a7a40);
@@ -283,10 +283,10 @@ G.areas.temple = {
 // ---------------------------------------------------------------- Mission 7: Lighthouse
 G.areas.lighthouse = {
   title: 'Mission 7: The Lighthouse',
-  env: { bg: 0x05080d, fog: 0.012, hemi: [0x66727c, 0x15181a, 0.6], sun: [0x8fa8d8, 0.3], amb: 'indoor' },
+  env: { bg: 0x05080d, fog: 0.012, hemi: [0x66727c, 0x15181a, 0.6], sun: [0x8fa8d8, 0.3], amb: 'indoor', sky: {} },
   build(c) {
     const r = c.rng, Y = 40;
-    c.add(mesh(new THREE.CylinderGeometry(5, 5, 4.5, 16), M(0x4a4640, { side: THREE.BackSide }), 0, 2.25, 0));
+    c.add(mesh(new THREE.CylinderGeometry(5, 5, 4.5, 16), M(0x6a665e, { side: THREE.BackSide }), 0, 2.25, 0));
     c.add(mesh(new THREE.CircleGeometry(5, 16), M(0x2a2826), 0, 0.01, 0)).rotation.x = -Math.PI / 2;
     for (let i = 0; i < 5; i++) c.add(box(1.2, 0.25, 0.5, 0x3a3632, 3.2, 0.12 + i * 0.25, -0.4 - i * 0.5));
     // Outside world, seen from the lamp room
@@ -357,11 +357,12 @@ G.areas.lighthouse = {
 // ---------------------------------------------------------------- Mission 8: The Hidden Entrance
 G.areas.entrance = {
   title: 'Mission 8: The Hidden Entrance',
-  env: { bg: 0x070c14, fog: 0.028, hemi: [0x55688a, 0x1a1c18, 1.0], sun: [0x8fa8d8, 0.7], amb: 'jungle' },
+  env: { bg: 0x070c14, fog: 0.028, hemi: [0x55688a, 0x1a1c18, 1.0], sun: [0x8fa8d8, 0.7], amb: 'jungle', sky: {} },
   build(c) {
     const r = c.rng;
-    c.add(ground(60, 0x20281e), box(40, 9, 8, 0x3a3d40, 0, 4.5, -12));
-    c.add(rocks(scatter(r, 26, -16, 16, -9.5, -7.2, (x) => Math.abs(x) < 4.6, 0.6, 1.8), 0x3a3d40));
+    c.add(ground(60, 'forest'), box(40, 9, 8, 'rock', 0, 4.5, -12));
+    c.add(rocks(scatter(r, 26, -16, 16, -9.5, -7.2, (x) => Math.abs(x) < 4.6, 0.6, 1.8)));
+    c.add(fireflies(scatter(r, 24, -10, 10, -4, 12)));
     c.add(trees(scatter(r, 110, -45, 45, -6, 45, (x, z) => Math.abs(x) < 4 && z < 14, 0.9, 1.5)));
     c.add(grass(scatter(r, 420, -14, 14, -7.5, 14, (x) => Math.abs(x) < 0.9, 0.9, 2)));
     c.add(stars(200));
@@ -370,7 +371,7 @@ G.areas.entrance = {
     setObjective('Find the access panel hidden in the rock face.');
 
     c.add(box(2.3, 3.1, 0.1, B(0x000000), 0, 1.55, -7.97));
-    const door = c.add(box(2.4, 3.2, 0.3, 0x44484a, 0, 1.6, -7.82));
+    const door = c.add(box(2.4, 3.2, 0.3, 'rock#b0b4b8', 0, 1.6, -7.82));
     const warn = c.add(mount(label('CONTAINMENT SYSTEM FAILURE', 3, 0.4, { bg: '#1a0505', fg: '#ff4a3a', border: '#ff4a3a' }), 0, 3.6, -7.9)); warn.visible = false;
     const lights = [0.1, 0.075, 0.055, 0.04, 0.03].map((s, i) => { const l = c.add(sph(s, B(0xfff2c0), 0, 2.75 - i * 0.24, -7.9)); l.visible = false; return l; });
     const exit = c.exit(0, -6.6, 'Enter the tunnel', () => goArea('tunnel'), { hidden: true });
@@ -420,13 +421,13 @@ G.areas.tunnel = {
   build(c) {
     const reds = [];
     const seg = (cx, cz, alongX) => {
-      const g = room(alongX ? 20 : 4, alongX ? 4 : 20, 3.2, 0x3a3436, 0x1c1a1b); g.position.set(cx, 0, cz); c.add(g);
+      const g = room(alongX ? 20 : 4, alongX ? 4 : 20, 3.2, 'concrete#a08a88', 'cfloor'); g.position.set(cx, 0, cz); c.add(g);
       for (let i = -2; i <= 2; i++) reds.push(c.add(sph(0.1, B(0xff3020), cx + (alongX ? i * 4 : 0), 3.05, cz + (alongX ? 0 : i * 4))));
     };
     seg(0, 0, false); seg(60, 0, true); seg(0, -80, false);
     let failing = false;
     c.tick(() => { const on = (G.now % 1.2) < 0.7; for (const l of reds) l.visible = on; if (failing) hemi(Math.random() < 0.3 ? 0.15 : 0.85); });
-    const steel = (x, z, rot) => c.add(mount(box(1.3, 2.2, 0.12, 0x56606a), x, 1.1, z, rot));
+    const steel = (x, z, rot) => c.add(mount(box(1.3, 2.2, 0.12, 'metal'), x, 1.1, z, rot));
     setObjective('Follow the tunnel. Use the signs to find the rescue station.');
 
     // Segment 1: steam hazard and the first junction
@@ -486,7 +487,7 @@ G.areas.station = {
   title: 'Mission 10: The Last System',
   env: { bg: 0x04070a, fog: 0.012, hemi: [0x7088a0, 0x10161a, 0.95], sun: [0x8fa8d8, 0.2], amb: 'alarm' },
   build(c) {
-    c.add(room(26, 20, 7, 0x2f3a44, 0x1a2026));
+    c.add(room(26, 20, 7, 'metal#8a98a8', 'cfloor'));
     // Submarine dock
     const pool = c.add(water(8, 15, 0x06202e)); pool.position.set(9, 0.04, -1);
     const sub = mesh(new THREE.CapsuleGeometry(1.3, 7, 6, 12), M(0xb89b2e, { flatShading: false }), 9, 0.5, -1); sub.rotation.x = Math.PI / 2; c.add(sub);

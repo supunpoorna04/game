@@ -3,11 +3,11 @@ import { THREE, G, tween, camPos, camDir } from './core.js';
 import { sfx } from './audio.js';
 import { S, DMG, damage, give, has, evidence, once, setObjective, newRun, loadSave, hasSave, clearSave } from './state.js';
 import { label, say, info, pages, quiz, multi, timedChoice, openPanel, fadeTo } from './ui.js';
-import { M, B, mesh, box, cyl, sph, ground, floor, water, scatter, trees, rocks, grass, cabin, room, table, terminal, crate, creature, stars } from './builders.js';
+import { M, B, mesh, box, cyl, sph, ground, floor, water, scatter, trees, rocks, grass, cabin, room, table, terminal, crate, creature, stars, rain, fireflies } from './builders.js';
 import { goArea, moveTo, hemi } from './world.js';
 import { HOW_TO } from './menus.js';
 
-const NIGHT = { bg: 0x0a1522, fog: 0.02, hemi: [0x5a7096, 0x2a2418, 1.15], sun: [0x8fa8d8, 0.9] };
+const NIGHT = { bg: 0x0a1522, fog: 0.02, hemi: [0x5a7096, 0x2a2418, 1.15], sun: [0x8fa8d8, 0.9], sky: {} };
 
 // Place a flat sign/note so that it faces a point.
 function facing(obj, x, y, z, tx, tz) { obj.position.set(x, y, z); obj.lookAt(tx, y, tz); return obj; }
@@ -23,10 +23,10 @@ function lighthouseFar(c, x, z, lampY) {
 
 // ---------------------------------------------------------------- main menu
 G.areas.menu = {
-  env: { bg: 0x04080c, fog: 0.012, hemi: [0x40506a, 0x0a0c10, 0.8], sun: [0x7f95c0, 0.5], amb: 'beach' },
+  env: { bg: 0x060c14, fog: 0.008, hemi: [0x40506a, 0x0a0c10, 0.8], sun: [0x9fb5e0, 0.9], amb: 'beach', sky: { cloud: 0.3 } },
   build(c) {
     c.add(water(500, 500, 0x0b2233));
-    c.add(box(4, 0.3, 4, 0x3b2f22, 0, -0.15, 0));
+    c.add(box(4, 0.3, 4, 'wood', 0, 0.12, 0));
     c.add(stars(350));
     lighthouseFar(c, 0, -170, 60);
     const w = c.wp(0, 0, { hidden: true });
@@ -42,7 +42,7 @@ function showMenu() {
   buttons.push({ label: 'How to play', fn: () => info('How to play', HOW_TO, showMenu, 'Back', { fontSize: 32 }) });
   buttons.push({
     label: 'Credits',
-    fn: () => info('Credits', 'Island of the Forgotten: an educational horror survival adventure for Google Cardboard.\nBuilt with three.js (MIT licence).\nOptional models: "Fantasy House (with interior)" by CGMeller, CC BY-NC 4.0, and "Free Pack - Stylized Grass" by PolyOne Studio, CC BY 4.0, both from Sketchfab.', showMenu, 'Back', { fontSize: 32 }),
+    fn: () => info('Credits', 'Island of the Forgotten: an educational horror survival adventure for Google Cardboard.\nBuilt with three.js (MIT licence). Photo textures from Poly Haven (CC0).\nOptional models: "Fantasy House (with interior)" by CGMeller, CC BY-NC 4.0, and "Free Pack - Stylized Grass" by PolyOne Studio, CC BY 4.0, both from Sketchfab.', showMenu, 'Back', { fontSize: 32 }),
   });
   openPanel({ title: 'ISLAND OF THE FORGOTTEN', text: 'Survive the Island. Solve the Mysteries. Find Your Way Home.\n\nAim the dot at a button and hold still, or tap.', buttons });
 }
@@ -59,10 +59,11 @@ function prologue() {
 // ---------------------------------------------------------------- Mission 1: Arrival Beach
 G.areas.beach = {
   title: 'Mission 1: Arrival Beach',
-  env: { ...NIGHT, amb: 'beach' },
+  env: { ...NIGHT, amb: 'beach', sky: { moon: false, cloud: 0.85, cloudColor: 0x3a4456 } },
   build(c) {
     const r = c.rng;
-    c.add(ground(70, 0x8a7a58));
+    c.add(ground(70, 'sand'));
+    c.add(rain());
     const sea = c.add(water(400, 140, 0x12304a)); sea.position.set(0, 0.06, 82);
     c.tick(() => { sea.position.y = 0.06 + Math.sin(G.now * 0.8) * 0.04; });
     c.add(trees(scatter(r, 70, -48, 48, -50, -14, (x) => Math.abs(x) < 2.6), 'palm'));
@@ -73,7 +74,7 @@ G.areas.beach = {
 
     // The wreck
     const boat = new THREE.Group();
-    boat.add(box(5.6, 1.3, 2.2, 0x6a5540, 0, 0.5, 0), box(1.9, 1.2, 1.6, 0xb8b4a6, -0.9, 1.6, 0));
+    boat.add(box(5.6, 1.3, 2.2, 'wood#a89078', 0, 0.5, 0), box(1.9, 1.2, 1.6, 'wood#e8e4d6', -0.9, 1.6, 0));
     const mast = cyl(0.06, 0.08, 3.4, 0x40342a, 1.2, 1.9, 0); mast.rotation.z = -0.9; boat.add(mast);
     boat.position.set(4.6, 0, 9.6); boat.rotation.set(0, 0.5, 0.16); c.add(boat);
 
@@ -104,7 +105,7 @@ G.areas.beach = {
         onRight: check,
       });
     });
-    const kit = crate(0.6, 0x7a2a22); kit.position.set(-7.0, 0, 3.0); kit.add(facing(label('+', 0.3, 0.3, { bg: '#fff', fg: '#c00', border: null, fs: 80 }), 0, 0.3, 0.31, 0, 5));
+    const kit = crate(0.6, 'wood#c04a3a'); kit.position.set(-7.0, 0, 3.0); kit.add(facing(label('+', 0.3, 0.3, { bg: '#fff', fg: '#c00', border: null, fs: 80 }), 0, 0.3, 0.31, 0, 5));
     c.item(c.add(kit), 'Open: survival kit', (o) => { c.unmark(o); give('bandage', 2); sfx.pickup(); say('Survival kit: you take 2 bandages.'); check(); });
     c.add(crate(0.6)).position.set(-5.4, 0, 5.2);
     const mp = note('MAP'); mp.position.set(-5.4, 0.63, 5.2); mp.rotation.x = -Math.PI / 2;
@@ -151,11 +152,12 @@ G.areas.beach = {
 // ---------------------------------------------------------------- Mission 2: Dark Jungle
 G.areas.jungle = {
   title: 'Mission 2: Dark Jungle',
-  env: { bg: 0x050b08, fog: 0.05, hemi: [0x4a6a52, 0x101810, 1.0], sun: [0x6f8f7a, 0.4], amb: 'jungle' },
+  env: { bg: 0x050b08, fog: 0.05, hemi: [0x4a6a52, 0x101810, 1.0], sun: [0x6f8f7a, 0.4], amb: 'jungle', sky: { cloud: 0.5 } },
   build(c) {
     const r = c.rng;
-    c.add(ground(80, 0x1c2a1a));
-    c.add(box(2.4, 0.02, 64, 0x3a3424, 0, 0.01, -7));
+    c.add(ground(80, 'forest'));
+    c.add(box(2.4, 0.02, 64, 'dirt#b0a080', 0, 0.01, -7));
+    c.add(fireflies(scatter(r, 36, -9, 9, -34, 24)));
     const clear = (x, z) => Math.abs(x) < 2.4 || (Math.abs(x) < 7 && z > -5 && z < 3) || (Math.abs(x) < 6 && z < -24 && z > -32);
     c.add(trees(scatter(r, 190, -34, 34, -46, 28, clear, 0.8, 1.6)));
     c.add(grass(scatter(r, 420, -10, 10, -40, 26, (x) => Math.abs(x) < 1.1, 0.8, 1.8)));
@@ -169,7 +171,7 @@ G.areas.jungle = {
     c.start(w0, 0, 0);
 
     // Marked tree with a number pattern
-    c.add(cyl(0.45, 0.6, 5, 0x33281c, 2.9, 2.5, 13));
+    c.add(cyl(0.45, 0.6, 5, 'bark', 2.9, 2.5, 13));
     const marks = facing(label('3   6   9   12   ?', 0.9, 0.26, { bg: '#2a2016', fg: '#f0e6c8', border: '#5a4a30' }), 2.4, 1.5, 13.3, 0.4, 14);
     c.item(c.add(marks), 'Inspect: marks cut into the tree', (o) => {
       quiz({
@@ -222,10 +224,10 @@ G.areas.jungle = {
 
     // Creature encounter with two hiding places
     const tree = new THREE.Group();
-    tree.add(cyl(1.0, 1.25, 4.5, 0x2a2016, 0, 2.25, 0, 9), box(0.9, 1.7, 0.2, B(0x000000), 0, 0.85, 1.1));
+    tree.add(cyl(1.0, 1.25, 4.5, 'bark', 0, 2.25, 0, 9), box(0.9, 1.7, 0.2, B(0x000000), 0, 0.85, 1.1));
     tree.position.set(-3.8, 0, -27); tree.lookAt(0, 0, -25); c.add(tree);
     const shelter = new THREE.Group();
-    const s1 = box(2.4, 0.1, 2.6, 0x4a3b2a, 0, 1.1, 0); s1.rotation.x = 0.7; shelter.add(s1, cyl(0.06, 0.06, 1.9, 0x3a2c1e, -1.1, 0.95, 0.9), cyl(0.06, 0.06, 1.9, 0x3a2c1e, 1.1, 0.95, 0.9));
+    const s1 = box(2.4, 0.1, 2.6, 'wood', 0, 1.1, 0); s1.rotation.x = 0.7; shelter.add(s1, cyl(0.06, 0.06, 1.9, 0x3a2c1e, -1.1, 0.95, 0.9), cyl(0.06, 0.06, 1.9, 0x3a2c1e, 1.1, 0.95, 0.9));
     shelter.position.set(3.8, 0, -28.5); shelter.lookAt(0, 0, -25); c.add(shelter);
     const beast = c.add(creature(1.15)); beast.visible = false;
     w6.onArrive = () => {
@@ -266,7 +268,8 @@ G.areas.village = {
   env: { ...NIGHT, bg: 0x080f18, fog: 0.028, amb: 'jungle' },
   build(c) {
     const r = c.rng;
-    c.add(ground(60, 0x2a2f22));
+    c.add(ground(60, 'dirt'));
+    c.add(fireflies(scatter(r, 30, -18, 18, -8, 18)));
     const clearing = (x, z) => x * x + z * z < 23 * 23;
     c.add(trees(scatter(r, 150, -50, 50, -50, 50, clearing, 0.9, 1.6)));
     c.add(grass(scatter(r, 500, -22, 22, -22, 22, (x, z) => Math.abs(x) < 1 && z > -8, 0.8, 1.7)));
@@ -280,7 +283,7 @@ G.areas.village = {
     };
 
     // House B: key, rope, food. A shadow passes the door.
-    const hb = placeCabin(c, -11, 0, 'HOUSE', 0x5a4632);
+    const hb = placeCabin(c, -11, 0, 'HOUSE', 'wood');
     const tb = table(); tb.position.set(0, 0, -1.7); hb.add(tb);
     const wB = c.wp(-11, 0, { label: 'Enter the house' });
     c.pickup(put(hb, box(0.2, 0.04, 0.08, 0xd0b040, -0.3, 0.82, -1.7)), 'key', check);
@@ -298,7 +301,7 @@ G.areas.village = {
     };
 
     // Storage: locked. Batteries and the map fragment.
-    const st = placeCabin(c, 11, 0, 'STORAGE', 0x4c4a40);
+    const st = placeCabin(c, 11, 0, 'STORAGE', 'wood#8a8478');
     const wS = c.wp(11, 0, { label: 'Storage (locked)', onSelect: (w) => { if (has('key')) moveTo(w); else { sfx.bad(); say('The storage door is locked. You need a key.'); } } });
     put(st, crate(0.8)).position.set(-1.5, 0, -1.5); put(st, crate(0.6)).position.set(1.6, 0, -1.6);
     c.pickup(put(st, box(0.14, 0.08, 0.2, 0x2a2a2a, 1.6, 0.66, -1.6)), 'battery');
@@ -307,7 +310,7 @@ G.areas.village = {
     wS.onArrive = () => { if (once('storeOpen')) say('The key turns. Dust hangs in the air.'); };
 
     // Medical room
-    const md = placeCabin(c, 9, 12, 'MEDICAL ROOM  +', 0x6a6f70);
+    const md = placeCabin(c, 9, 12, 'MEDICAL ROOM  +', 'wood#d0d4d0');
     c.wp(9, 12, { label: 'Enter the medical room' });
     const cab = box(1.2, 1.6, 0.4, 0xd8dcdc, 0, 0.8, -2.1); md.add(cab);
     c.item(cab, 'Open: first-aid cabinet', (o) => {
@@ -337,11 +340,11 @@ G.areas.village = {
 
     // The researcher's house (the Fantasy House model when it is installed)
     if (G.models.house) { const h = G.models.house; h.position.set(0, 0, -24); c.add(h); } else {
-      const big = cabin(9, 7, 3.4, 0x4a3b30); big.position.set(0, 0, -15); c.add(big);
-      c.add(box(5, 2.4, 4, 0x43352b, 0, 4.4, -15.5), mesh(new THREE.ConeGeometry(4, 1.8, 4), M(0x2e241c), 0, 6.5, -15.5));
-      c.add(cyl(0.5, 0.6, 6, 0x3a3028, 3.6, 3, -17.5));
+      const big = cabin(9, 7, 3.4, 'wood#a08a78'); big.position.set(0, 0, -15); c.add(big);
+      c.add(box(5, 2.4, 4, 'wood#907a68', 0, 4.4, -15.5), mesh(new THREE.ConeGeometry(4, 1.8, 4), M(0x2e241c), 0, 6.5, -15.5));
+      c.add(cyl(0.5, 0.6, 6, 'stone', 3.6, 3, -17.5));
     }
-    const inner = room(8, 7, 3, 0x4a3b30, 0x2c221a); inner.position.y = -40; c.add(inner);
+    const inner = room(8, 7, 3, 'wood#a08a78', 'wood#7a6a58'); inner.position.y = -40; c.add(inner);
     const Y = -40;
     const in0 = c.wp(0, 2, { y: Y }), in1 = c.wp(0, -1.3, { y: Y });
     c.exit(0, -10, "Researcher's house", () => moveTo(in0));
@@ -372,7 +375,7 @@ G.areas.lab = {
   title: 'Mission 4: Research Laboratory',
   env: { bg: 0x030506, fog: 0.03, hemi: [0x66727c, 0x15181a, 0.55], sun: [0x8090a0, 0.1], amb: 'indoor' },
   build(c) {
-    c.add(room(12, 10, 3.2, 0x3c464e, 0x24282c));
+    c.add(room(12, 10, 3.2, 'concrete', 'cfloor'));
     setObjective('Restore power to the laboratory terminal.');
     const w0 = c.wp(0, 3.4), wT = c.wp(0, -2.5), wS = c.wp(-4, 0), wE = c.wp(4, 1);
     c.start(w0, 0, -5);
@@ -467,12 +470,13 @@ G.areas.lab = {
 // ---------------------------------------------------------------- Mission 5a: the old bridge
 G.areas.bridge = {
   title: 'Mission 5: The Old Bridge',
-  env: { bg: 0x070c14, fog: 0.024, hemi: [0x55688a, 0x1a1c18, 1.0], sun: [0x8fa8d8, 0.7], amb: 'beach' },
+  env: { bg: 0x070c14, fog: 0.024, hemi: [0x55688a, 0x1a1c18, 1.0], sun: [0x8fa8d8, 0.7], amb: 'beach', sky: {} },
   build(c) {
     const r = c.rng;
-    c.add(box(120, 24, 44, 0x1f2a1c, 0, -12, 28), box(120, 24, 44, 0x1f2a1c, 0, -12, -36));
+    c.add(box(120, 24, 44, 'rock#7a8470', 0, -12, 28), box(120, 24, 44, 'rock#7a8470', 0, -12, -36));
+    c.add(floor(120, 44, 'forest', 0, 0.01, 28), floor(120, 44, 'forest', 0, 0.01, -36));
     const river = c.add(water(120, 22, 0x0d2a40)); river.position.set(0, -13, -4);
-    for (let i = 0; i < 21; i++) c.add(box(1.8, 0.08, 0.82, i % 4 === 2 ? 0x3a2e22 : 0x5a4632, 0, -0.02, 5.8 - i * 0.98));
+    for (let i = 0; i < 21; i++) c.add(box(1.8, 0.08, 0.82, i % 4 === 2 ? 'wood#786858' : 'wood', 0, 0.02, 5.8 - i * 0.98));
     for (const sx of [-1, 1]) {
       c.add(box(0.05, 0.05, 20.4, 0x8a7a5a, sx * 0.95, 1.0, -4), box(0.04, 0.04, 20.4, 0x8a7a5a, sx * 0.95, 0.5, -4));
       for (let i = 0; i < 6; i++) c.add(cyl(0.04, 0.04, 1.1, 0x4a3a2a, sx * 0.95, 0.5, 6 - i * 4));
@@ -482,7 +486,7 @@ G.areas.bridge = {
     c.add(grass(scatter(r, 300, -14, 14, -19, 22, (x, z) => Math.abs(x) < 1.2 || (z < 6.5 && z > -14.5), 0.8, 1.6)));
     c.add(stars(200));
     // Computer center
-    c.add(box(13, 5, 7, 0x30363c, 0, 2.5, -27), box(1.4, 2.3, 0.2, 0x14181c, 0, 1.15, -23.45));
+    c.add(box(13, 5, 7, 'concrete', 0, 2.5, -27), box(1.4, 2.3, 0.2, 0x14181c, 0, 1.15, -23.45));
     const sg = label('COMPUTER CENTER', 3.2, 0.5, { bg: '#14181c', fg: '#9fd', border: '#4fb3a8' }); sg.position.set(0, 3.4, -23.45); c.add(sg);
     const lamps = [-3.2, 3.2].map((x) => c.add(sph(0.18, B(0xfff2c0), x, 3.4, -23.3)));
     let flick = false;

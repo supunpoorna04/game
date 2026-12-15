@@ -49,6 +49,7 @@ Then pick a mode on the start screen:
 | `src/areas1.js` | Menu, prologue, Missions 1 to 5 (beach, jungle, village, laboratory, bridge) |
 | `src/areas2.js` | Missions 5 to 10 and the epilogue |
 | `src/audio.js` | All sound, generated in code |
+| `assets/textures/` | Photo textures from Poly Haven (CC0) |
 | `assets/models/` | Optional Sketchfab models: see the README in that folder |
 | `vendor/three/` | three.js r187 (MIT) |
 
@@ -56,5 +57,5 @@ Progress is saved at the start of each area. Dying wipes the save and restarts a
 
 ## Credits
 
-three.js (MIT). Optional models: "Fantasy House (with interior)" by CGMeller (CC BY-NC 4.0) and
+three.js (MIT). Textures from Poly Haven (CC0). Optional models: "Fantasy House (with interior)" by CGMeller (CC BY-NC 4.0) and
 "Free Pack - Stylized Grass" by PolyOne Studio (CC BY 4.0), both from Sketchfab.

@@ -1,6 +1,6 @@
 // Inventory, island map, pause menu, game over.
 import { G } from './core.js';
-import { openPanel, info, closePanel, fadeTo } from './ui.js';
+import { openPanel, info, closePanel, fadeTo, refreshBelt } from './ui.js';
 import { sfx } from './audio.js';
 import { S, ITEMS, has, take, heal, status, newRun, clearSave } from './state.js';
 import { goArea } from './world.js';
@@ -11,18 +11,23 @@ export function openInventory() {
   const ids = Object.keys(S.inv).filter(has);
   const buttons = ids.map((id) => {
     const it = ITEMS[id];
-    return { label: it.name + (S.inv[id] > 1 ? ' x' + S.inv[id] : '') + (it.heal ? `  (+${it.heal} HP)` : ''), fn: () => useItem(id) };
+    return { label: it.name + (S.inv[id] > 1 ? ' x' + S.inv[id] : '') + (it.heal ? `  (+${it.heal} HP)` : it.charge ? '  (recharge light)' : ''), fn: () => useItem(id) };
   });
   buttons.push({ label: 'Close' });
   openPanel({
     title: 'Inventory', pause: true, width: 2.6, cols: 3, btnH: 0.22,
-    text: `Health: ${S.hp} / 100 (${status()}).  Evidence found: ${S.evidence.length} of 6.\n${ids.length ? 'Select an item to use it or read about it.' : 'You are carrying nothing yet.'}`,
+    text: `Health: ${S.hp} / 100 (${status()}).  Flashlight: ${has('flashlight') ? Math.round(S.battery) + '%' : 'none'}.  Evidence: ${S.evidence.length} of 6.\n${ids.length ? 'Select an item to use it or read about it.' : 'You are carrying nothing yet.'}`,
     buttons,
   });
 }
 
 function useItem(id) {
   const it = ITEMS[id], back = { pause: true };
+  if (it.charge) {
+    if (S.battery > 70) { info(it.name, `The flashlight still has ${Math.round(S.battery)}% power. Save these for later.`, openInventory, 'Back', back); return; }
+    take(id); S.battery = 100; S.flags.lowBatt = 0; S.flags.deadBatt = 0; sfx.good(); refreshBelt();
+    info(it.name, `${it.use} The flashlight is back to full power.`, openInventory, 'Back', back); return;
+  }
   if (!it.heal) { info(it.name, it.desc, openInventory, 'Back', back); return; }
   if (S.hp >= 100) { info(it.name, 'You are already at full health. Save it for later.', openInventory, 'Back', back); return; }
   take(id); heal(it.heal); sfx.good();
